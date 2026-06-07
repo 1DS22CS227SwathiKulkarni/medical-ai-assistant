@@ -1,5 +1,9 @@
 from fastapi import FastAPI, UploadFile, File
 import os
+from app.services.pdf_service import extract_text_from_pdf
+from app.rag.chunker import chunk_text
+from app.rag.embedding_service import generate_embeddings
+from app.rag.vector_store import store_chunks
 
 app = FastAPI()
 
@@ -22,8 +26,16 @@ async def upload_pdf(file: UploadFile = File(...)):
         content = await file.read()
         buffer.write(content)
 
+        extracted_text = extract_text_from_pdf(file_path)
+
+        chunks = chunk_text(extracted_text)
+
+        embeddings = generate_embeddings(chunks)
+
     return{
         "file" : file.filename,
-        "status" : "Uploaded successfully"
+        "number_of_chunks" : len(chunks),
+        "embedding_dimension" : len(embeddings[0]),
+        "first_embedding" : embeddings[0][:10].tolist()
     }
     
